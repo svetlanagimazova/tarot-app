@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Таро — Карта дня</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-color: var(--tg-theme-bg-color, #0f1322);
+      --text-color: var(--tg-theme-text-color, #f4e8d1);
+      --hint-color: var(--tg-theme-hint-color, #9aa0b8);
+      --gold-accent: #d4af37;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      font-size: 14px;
+      color: var(--hint-color);
+    }
+
+    .card-scene {
+      width: 220px;
+      height: 398px;
+      perspective: 1000px;
+      cursor: pointer;
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      transform-style: preserve-3d;
+    }
+
+    .card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+    }
+
+    .card-back {
+      background-color: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-back img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 14px;
+      display: block;
+    }
+
+    .card-front {
+      transform: rotateY(180deg);
+      background-color: #0d1120;
+    }
+
+    .card-front img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .meaning {
+      margin-top: 20px;
+      text-align: center;
+      max-width: 310px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.5s ease 0.3s, transform 0.5s ease 0.3s;
+      pointer-events: none;
+    }
+
+    .meaning.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .meaning h2 {
+      font-size: 18px;
+      color: var(--gold-accent);
+      margin-bottom: 8px;
+    }
+
+    .meaning p {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-color);
+      margin-bottom: 16px;
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid rgba(212, 175, 55, 0.5);
+      color: var(--gold-accent);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1 id="greeting">Привет, искатель</h1>
+    <p id="hint">Нажми на карту, чтобы узнать послание дня</p>
+  </div>
+
+  <div class="card-scene" id="cardScene">
+    <div class="card" id="tarotCard">
+      <div class="card-face card-back">
+        <div class="card-back-pattern">✦ ☾ ✦</div>
+      </div>
+      <div class="card-face card-back">
+        <img src="cards/back.webp" alt="Рубашка карты">
+      </div>
+    </div>
+  </div>
+
+  <div class="meaning" id="meaningBox">
+    <h2 id="cardTitle"></h2>
+    <p id="cardDescription"></p>
+    <button class="reset-btn" id="resetBtn">Вытянуть другую карту</button>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const user = tg.initDataUnsafe?.user;
+    if (user && user.first_name) {
+      document.getElementById('greeting').textContent = `Привет, ${user.first_name}`;
+    }
+
+    // База твоих первых 5 карт
+    const deck = [
+      {
+        image: 'cards/00_fool.webp',
+        title: '0 • Шут (The Fool)',
+        description: 'Время сделать шаг в неизвестность с легким сердцем. Доверься потоку — сегодня мир открыт для твоих смелых идей.'
+      },
+      {
+        image: 'cards/01_magician.webp',
+        title: 'I • Маг (The Magician)',
+        description: 'Все инструменты уже в твоих руках. Прояви инициативу, сфокусируй волю и преврати замысел в реальность.'
+      },
+      {
+        image: 'cards/02_high_priestess.webp',
+        title: 'II • Верховная Жрица (The High Priestess)',
+        description: 'Прислушайся к тихому голосу интуиции. Ответы уже внутри тебя — не спеши действовать, сначала понаблюдай.'
+      },
+      {
+        image: 'cards/03_empress.webp',
+        title: 'III • Императрица (The Empress)',
+        description: 'День творчества, заботы о себе и плодородия. Позволь проектам и идеям расцвести естественно, без лишнего давления.'
+      },
+      {
+        image: 'cards/04_emperor.webp',
+        title: 'IV • Император (The Emperor)',
+        description: 'Наведи порядок в делах и опирайся на структуру. Четкий план и твердые границы сегодня принесут лучший результат.'
+      }
+    ];
+
+    const cardScene = document.getElementById('cardScene');
+    const tarotCard = document.getElementById('tarotCard');
+    const cardImage = document.getElementById('cardImage');
+    const cardTitle = document.getElementById('cardTitle');
+    const cardDescription = document.getElementById('cardDescription');
+    const meaningBox = document.getElementById('meaningBox');
+    const hint = document.getElementById('hint');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let isOpened = false;
+    let currentCard = null;
+
+    // Выбираем случайную карту и подгружаем её заранее
+    function pickRandomCard() {
+      const randomIndex = Math.floor(Math.random() * deck.length);
+      currentCard = deck[randomIndex];
+      cardImage.src = currentCard.image;
+      cardTitle.textContent = currentCard.title;
+      cardDescription.textContent = currentCard.description;
+    }
+
+    pickRandomCard();
+
+    // Открытие карты по клику
+    cardScene.addEventListener('click', () => {
+      if (isOpened) return;
+      isOpened = true;
+
+      if (tg.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred('medium');
+      }
+
+      tarotCard.classList.add('is-flipped');
+      meaningBox.classList.add('visible');
+      hint.textContent = 'Твоя карта на сегодня';
+
+      tg.MainButton.setText('Забрать карту в чат');
+      tg.MainButton.show();
+    });
+
+    // Сброс для нового расклада
+    resetBtn.addEventListener('click', () => {
+      if (tg.HapticFeedback) {
+        tg.HapticFeedback.selectionChanged();
+      }
+      isOpened = false;
+      tarotCard.classList.remove('is-flipped');
+      meaningBox.classList.remove('visible');
+      hint.textContent = 'Нажми на карту, чтобы узнать послание дня';
+      tg.MainButton.hide();
+
+      // Меняем картинку после того, как карта повернется рубашкой
+      setTimeout(pickRandomCard, 350);
+    });
+
+    tg.MainButton.onClick(() => {
+      tg.sendData(JSON.stringify({ card: currentCard.title }));
+      tg.close();
+    });
+  </script>
+</body>
+</html>
