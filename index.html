@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Таро — Карта дня</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
   <style>
     :root {
       --bg-color: var(--tg-theme-bg-color, #0f1322);
@@ -73,10 +73,10 @@
       width: 100%;
       height: 100%;
       backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       border-radius: 14px;
       overflow: hidden;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
-      border: 1px solid rgba(212, 175, 55, 0.45);
     }
 
     .card-back {
@@ -86,23 +86,20 @@
       justify-content: center;
     }
 
-    .card-back img {
+    .card-front {
+      transform: rotateY(180deg);
+      background-color: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-back img,
+    .card-front img {
       width: 100%;
       height: 100%;
       object-fit: contain;
       border-radius: 14px;
-      display: block;
-    }
-
-    .card-front {
-      transform: rotateY(180deg);
-      background-color: #0d1120;
-    }
-
-    .card-front img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
       display: block;
     }
 
@@ -156,10 +153,10 @@
   <div class="card-scene" id="cardScene">
     <div class="card" id="tarotCard">
       <div class="card-face card-back">
-        <div class="card-back-pattern">✦ ☾ ✦</div>
-      </div>
-      <div class="card-face card-back">
         <img src="cards/back.webp" alt="Рубашка карты">
+      </div>
+      <div class="card-face card-front">
+        <img id="cardImage" src="" alt="Карта Таро">
       </div>
     </div>
   </div>
@@ -171,16 +168,6 @@
   </div>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
-
-    const user = tg.initDataUnsafe?.user;
-    if (user && user.first_name) {
-      document.getElementById('greeting').textContent = `Привет, ${user.first_name}`;
-    }
-
-    // База твоих первых 5 карт
     const deck = [
       {
         image: 'cards/00_fool.webp',
@@ -206,6 +193,91 @@
         image: 'cards/04_emperor.webp',
         title: 'IV • Император (The Emperor)',
         description: 'Наведи порядок в делах и опирайся на структуру. Четкий план и твердые границы сегодня принесут лучший результат.'
+      },
+      {
+        image: 'cards/05_hierophant.webp',
+        title: 'V • Иерофант (The Hierophant)',
+        description: 'Обратись к проверенным знаниям, традициям или совету мудрого наставника. Сейчас важны последовательность и глубина.'
+      },
+      {
+        image: 'cards/06_lovers.webp',
+        title: 'VI • Влюбленные (The Lovers)',
+        description: 'День выбора от чистого сердца. Прислушайся к своим истинным ценностям — в отношениях, партнерстве или важном решении.'
+      },
+      {
+        image: 'cards/07_chariot.webp',
+        title: 'VII • Колесница (The Chariot)',
+        description: 'Собери волю в кулак и уверенно двигайся вперед. Самодисциплина и фокус на цели помогут преодолеть любые препятствия.'
+      },
+      {
+        image: 'cards/08_strength.webp',
+        title: 'VIII • Сила (Strength)',
+        description: 'Настоящая мощь — в мягкости и спокойствии. Терпение, доброта и внутренняя стойкость сегодня эффективнее напора.'
+      },
+      {
+        image: 'cards/09_hermit.webp',
+        title: 'IX • Отшельник (The Hermit)',
+        description: 'Возьми паузу от внешнего шума. Уединение и честный разговор с собой помогут найти свет в запутанной ситуации.'
+      },
+      {
+        image: 'cards/10_wheel_of_fortune.webp',
+        title: 'X • Колесо Фортуны (Wheel of Fortune)',
+        description: 'Перемены уже в пути. Будь открыт неожиданным поворотам и лови момент — удача любит тех, кто готов к движению.'
+      },
+      {
+        image: 'cards/11_justice.webp',
+        title: 'XI • Справедливость (Justice)',
+        description: 'Время честности и объективного взгляда. Взвесь все «за» и «против» — сегодня решения должны опираться на факты и баланс.'
+      },
+      {
+        image: 'cards/12_hanged_man.webp',
+        title: 'XII • Повешенный (The Hanged Man)',
+        description: 'Остановись и посмотри на ситуацию под другим углом. Временная пауза — не тупик, а возможность увидеть скрытый смысл.'
+      },
+      {
+        image: 'cards/13_death.webp',
+        title: 'XIII • Смерть (Death)',
+        description: 'Один цикл завершается, освобождая место для нового. Отпусти то, что уже отжило, чтобы впустить свежую энергию.'
+      },
+      {
+        image: 'cards/14_temperance.webp',
+        title: 'XIV • Умеренность (Temperance)',
+        description: 'Сохраняй золотую середину и не торопи события. Гармония, терпение и плавные шаги приведут к наилучшему результату.'
+      },
+      {
+        image: 'cards/15_devil.webp',
+        title: 'XV • Дьявол (The Devil)',
+        description: 'Присмотрись к тому, что удерживает тебя в плену привычек или страхов. Осознание своих привязанностей — первый шаг к свободе.'
+      },
+      {
+        image: 'cards/16_tower.webp',
+        title: 'XVI • Башня (The Tower)',
+        description: 'Резкие перемены рушат то, что было хрупким. Не держись за старые конструкции — на освободившемся месте вырастет более прочное.'
+      },
+      {
+        image: 'cards/17_star.webp',
+        title: 'XVII • Звезда (The Star)',
+        description: 'Время надежды, вдохновения и исцеления. Доверься будущему и позволь себе мечтать смелее — ты движешься в верном направлении.'
+      },
+      {
+        image: 'cards/18_moon.webp',
+        title: 'XVIII • Луна (The Moon)',
+        description: 'Не все очевидно на первый взгляд. Доверяй интуиции и не принимай поспешных решений, пока туман сомнений не рассеется.'
+      },
+      {
+        image: 'cards/19_sun.webp',
+        title: 'XIX • Солнце (The Sun)',
+        description: 'Ясность, радость и прилив сил. Отличный день для открытости, творчества и того, чтобы просто насладиться моментом.'
+      },
+      {
+        image: 'cards/20_judgement.webp',
+        title: 'XX • Страшный Суд (Judgement)',
+        description: 'Время подвести итоги и услышать свой внутренний зов. Прошлый опыт дает силы для обновления и важного шага вперед.'
+      },
+      {
+        image: 'cards/21_world.webp',
+        title: 'XXI • Мир (The World)',
+        description: 'Гармоничное завершение важного этапа. Поблагодари себя за пройденный путь — ты готов к новым горизонтам.'
       }
     ];
 
@@ -221,7 +293,25 @@
     let isOpened = false;
     let currentCard = null;
 
-    // Выбираем случайную карту и подгружаем её заранее
+    function getTg() {
+      return window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    }
+
+    function initTelegram() {
+      const tg = getTg();
+      if (!tg) return;
+      tg.ready();
+      tg.expand();
+      const user = tg.initDataUnsafe?.user;
+      if (user && user.first_name) {
+        document.getElementById('greeting').textContent = `Привет, ${user.first_name}`;
+      }
+      tg.MainButton.onClick(() => {
+        tg.sendData(JSON.stringify({ card: currentCard.title }));
+        tg.close();
+      });
+    }
+
     function pickRandomCard() {
       const randomIndex = Math.floor(Math.random() * deck.length);
       currentCard = deck[randomIndex];
@@ -231,13 +321,14 @@
     }
 
     pickRandomCard();
+    window.addEventListener('load', initTelegram);
 
-    // Открытие карты по клику
     cardScene.addEventListener('click', () => {
       if (isOpened) return;
       isOpened = true;
 
-      if (tg.HapticFeedback) {
+      const tg = getTg();
+      if (tg && tg.HapticFeedback) {
         tg.HapticFeedback.impactOccurred('medium');
       }
 
@@ -245,28 +336,28 @@
       meaningBox.classList.add('visible');
       hint.textContent = 'Твоя карта на сегодня';
 
-      tg.MainButton.setText('Забрать карту в чат');
-      tg.MainButton.show();
+      if (tg && tg.MainButton) {
+        tg.MainButton.setText('Забрать карту в чат');
+        tg.MainButton.show();
+      }
     });
 
-    // Сброс для нового расклада
     resetBtn.addEventListener('click', () => {
-      if (tg.HapticFeedback) {
+      const tg = getTg();
+      if (tg && tg.HapticFeedback) {
         tg.HapticFeedback.selectionChanged();
       }
+
       isOpened = false;
       tarotCard.classList.remove('is-flipped');
       meaningBox.classList.remove('visible');
       hint.textContent = 'Нажми на карту, чтобы узнать послание дня';
-      tg.MainButton.hide();
 
-      // Меняем картинку после того, как карта повернется рубашкой
+      if (tg && tg.MainButton) {
+        tg.MainButton.hide();
+      }
+
       setTimeout(pickRandomCard, 350);
-    });
-
-    tg.MainButton.onClick(() => {
-      tg.sendData(JSON.stringify({ card: currentCard.title }));
-      tg.close();
     });
   </script>
 </body>
